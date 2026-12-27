@@ -12,6 +12,27 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v3
+      - name: Debug WakaTime API
+        continue-on-error: true
+        env:
+          WAKA: ${{ secrets.WAKATIME_API_KEY }}
+        run: |
+          case "$WAKA" in
+            waka_tok_*) echo "Type de secret : jeton OAuth" ;;
+            *)          echo "Type de secret : PAS un jeton OAuth (clé plugin ?)" ;;
+          esac
+          echo "Longueur : ${#WAKA} caractères"
+
+          URL=https://wakatime.com/api/v1/users/current/stats/last_7_days
+
+          echo "=== Basic (comme l'action) ==="
+          curl -s -w "\nHTTP %{http_code}\n" \
+            -H "Authorization: Basic $(printf '%s' "$WAKA" | base64 -w0)" "$URL" | head -c 600
+          echo
+
+          echo "=== Bearer (comme la doc WakaTime) ==="
+          curl -s -w "\nHTTP %{http_code}\n" \
+            -H "Authorization: Bearer $WAKA" "$URL" | head -c 600
 
       - name: Update README with WakaTime metrics
         uses: athul/waka-readme@master
